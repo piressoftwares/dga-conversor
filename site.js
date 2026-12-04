@@ -1,6 +1,6 @@
 // Venda (Cloudflare Worker + Mercado Pago). VENDA_ABERTA false = botões ficam "Em breve" (sem download).
 const LIC_API = 'https://dga-licencas.pires-softwares.workers.dev';
-const VENDA_ABERTA = false;
+const VENDA_ABERTA = true;
 
 // Demonstração das trilhas de placa do DGA Conversor 1.8.0: mesma geometria (assets/trilhas.js) e mesmos itens
 // (assets/catalogo.js) do app. O desenho é feito num quadro fixo de VW x VH e escalado para caber no palco.
