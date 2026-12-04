@@ -1,4 +1,4 @@
-﻿// Venda (Cloudflare Worker + Mercado Pago). VENDA_ABERTA false = botões ficam "Em breve" (sem download).
+// Venda (Cloudflare Worker + Mercado Pago). VENDA_ABERTA false = botões ficam "Em breve" (sem download).
 const LIC_API = 'https://dga-licencas.pires-softwares.workers.dev';
 const VENDA_ABERTA = false;
 
