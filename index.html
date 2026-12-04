@@ -7,7 +7,7 @@
 <meta name="description" content="Arraste um arquivo, aperte Shift e solte no formato. O DGA Conversor converte imagens, vídeos, áudios, PDFs, documentos e planilhas no seu Windows, funciona sem internet depois de ativado, e salva ao lado do original.">
 <meta property="og:title" content="DGA Conversor, por Pires Softwares">
 <meta property="og:description" content="Arraste, aperte Shift, solte no formato. Converte no seu Windows, sem enviar nada.">
-<meta property="og:image" content="assets/ui/roda-imagem.png">
+<meta property="og:image" content="assets/ui/trilhas-imagem.png">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/PiresTrilha-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,6 @@
   <a href="#ao-lado">Arquivo novo</a>
   <a href="#recursos">Recursos</a>
   <a href="#encriptar">Encriptar</a>
-  <a href="#temas">Temas</a>
   <a href="#formatos">Formatos</a>
   <a href="#preco">Preço</a>
   <a href="#licenca" data-conta hidden>Minha licença</a>
@@ -32,19 +31,19 @@
 </nav>
 
 <div class="split">
-  <!-- Palco fixo: a roda do app, interativa. Cada seção à direita "aperta" uma tecla. -->
-  <aside class="stage" id="stage" aria-label="Demonstração da roda">
+  <!-- Palco fixo: as trilhas de placa do app, interativas. Cada seção à direita "aperta" uma tecla. -->
+  <aside class="stage" id="stage" aria-label="Demonstração do menu de trilhas">
     <div class="field" data-ui>
-      <p class="hint" id="hint">Arraste um arquivo até a roda e segure <kbd>Shift</kbd>.</p>
-      <div class="wheel-wrap" id="wheelWrap">
-        <img class="wheel-static" src="assets/ui/roda-imagem.png" width="500" height="540" alt="A roda de formatos do DGA Conversor para uma imagem: JPG, PNG, WEBP, HEIC, TIFF, AVIF, BMP, ICO e PDF.">
-        <svg id="wheel" viewBox="-260 -260 520 520" aria-hidden="true"></svg>
+      <p class="hint" id="hint">Arraste um arquivo para cá e segure <kbd>Shift</kbd>.</p>
+      <div class="menu-wrap" id="menuWrap">
+        <img class="menu-static" src="assets/ui/trilhas-imagem.png" alt="O menu de trilhas do DGA Conversor para uma imagem: JPG, PNG, WEBP, HEIC, TIFF, AVIF, BMP, ICO e PDF, cada um num chip ligado ao cursor por uma trilha.">
+        <div id="tr" aria-hidden="true"></div>
         <div class="toast" id="toast" role="status" aria-live="polite">
           <b id="toastTitle"></b><span id="toastLine"></span><i><u id="toastFill"></u></i>
         </div>
         <div class="folder" id="folderView" hidden></div>
       </div>
-      <div class="keys" id="keys" role="group" aria-label="Rodas">
+      <div class="keys" id="keys" role="group" aria-label="Modos">
         <button type="button" data-mode="convert" class="on"><kbd>⇧ Shift</kbd> Converter</button>
         <button type="button" data-mode="tools"><kbd>Ctrl</kbd> Ferramentas</button>
         <button type="button" data-mode="actions"><kbd>Alt</kbd> Ações</button>
@@ -63,7 +62,7 @@
       <p class="lede">Arraste um arquivo, aperte Shift e solte no formato. O convertido aparece ao lado do original.</p>
       <p class="get">
         <a class="btn big buy" href="#preco" data-teste>7 dias grátis, depois R$ 59 uma vez</a>
-        <span>R$ <s>79</s> 59 de lançamento · Windows 10 e 11, 64 bits · <span class="ver">versão 1.6.4</span> · atualiza sozinho</span>
+        <span>R$ <s>79</s> 59 de lançamento · Windows 10 e 11, 64 bits · <span class="ver">versão 1.8.0</span> · atualiza sozinho</span>
       </p>
       <a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><g stroke="#7A4B00" stroke-width="4" stroke-linecap="round" fill="none"><path d="M30 4 V12 M30 88 V96 M4 30 H12 M88 30 H96"/><path d="M50 4 V12 M50 88 V96 M4 50 H12 M88 50 H96"/><path d="M70 4 V12 M70 88 V96 M4 70 H12 M88 70 H96"/></g><rect x="12" y="12" width="76" height="76" rx="8" fill="none" stroke="#7A4B00" stroke-width="4"/><g transform="translate(13 12) scale(.72)"><path d="M34 86 V18 H60 L72 30 V42 L60 54 H34" fill="none" stroke="#FFB000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><circle cx="34" cy="86" r="8" fill="#FFB000"/></g><rect class="cursor" x="62" y="64" width="8" height="10" fill="#FFB000"/></svg><span>DGA Conversor<small>por Pires Softwares</small></span></a>
       <h1 class="mark" aria-label="DGA Conversor">dga conversor</h1>
@@ -75,12 +74,12 @@
         <li><b>Converta arrastando.</b> Aperte <kbd>Shift</kbd> no meio do arraste e solte no formato.</li>
         <li><b>Ferramentas e ações.</b> <kbd>Ctrl</kbd> abre as ferramentas; <kbd>Alt</kbd>, as ações.</li>
         <li><b>Encriptar com senha.</b> .dga (AES-256-GCM), ZIP e PDF com senha.</li>
-        <li><b>Offline.</b> Nada sai do seu PC: tudo roda no seu computador.</li>
-        <li><b>5 temas.</b> A roda muda de forma, não só de cor.</li>
+        <li><b>Offline.</b> Nada sai do seu PC: tudo acontece no seu computador.</li>
+        <li><b>Trilhas de placa.</b> <span class="tag">v1.8</span> As opções saem do cursor em trilhas, como numa placa de circuito.</li>
       </ul>
       <div class="dga-new">
         <img src="assets/dga-file.svg" width="72" height="72" alt="Ícone do arquivo .dga" loading="lazy">
-        <p><span class="tag">v1.3</span><b>Arquivos .dga com ícone próprio.</b> Dois cliques abrem a roda com “Abrir” (decifra só para ver, sem deixar cópia na pasta) ou “Descriptografar” (salva ao lado).</p>
+        <p><span class="tag">v1.3</span><b>Arquivos .dga com ícone próprio.</b> Dois cliques abrem o menu com “Abrir” (decifra só para ver, sem deixar cópia na pasta) ou “Descriptografar” (salva ao lado).</p>
       </div>
     </section>
 
@@ -89,16 +88,16 @@
       <div class="step" data-scene="step1">
         <p class="say">Arraste um arquivo. De qualquer pasta.</p>
         <p>Do Explorer, da área de trabalho, de um e-mail baixado. O app fica na bandeja e não precisa ser aberto.</p>
-        <img class="phone-only" src="assets/ui/roda-documento.png" width="500" height="540" alt="" loading="lazy">
+        <img class="phone-only" src="assets/ui/trilhas-documento.png" alt="" loading="lazy">
       </div>
       <div class="step" data-scene="step2">
         <p class="say">No meio do arraste, aperte Shift.</p>
-        <p>A roda abre sob o cursor com os formatos daquele arquivo. Ctrl troca para as ferramentas e Alt para as ações. Pode soltar a tecla: a roda continua aberta.</p>
-        <img class="phone-only" src="assets/ui/roda-audio.png" width="500" height="540" alt="" loading="lazy">
+        <p>As trilhas saem do cursor e levam aos formatos daquele arquivo. Ctrl troca para as ferramentas e Alt para as ações; Tab também troca. Pode soltar a tecla: o menu continua aberto.</p>
+        <img class="phone-only" src="assets/ui/trilhas-audio.png" alt="" loading="lazy">
       </div>
       <div class="step" data-scene="step3">
         <p class="say">Solte em cima do formato.</p>
-        <p>Parou num gomo, um segundo anel mostra as opções: qualidade, tamanho, dpi. Soltou, converteu. Um aviso pequeno mostra o andamento e some.</p>
+        <p>Parou num formato, uma trilha a mais mostra as opções: qualidade, tamanho, dpi. Soltou, converteu. Um aviso pequeno mostra o andamento e some. <kbd>Esc</kbd> cancela.</p>
         <img class="phone-only" src="assets/ui/aviso-salvo.png" width="500" height="175" alt="" loading="lazy">
       </div>
     </section>
@@ -116,10 +115,10 @@
     </section>
 
     <section id="recursos" class="features">
-      <h2>O que mais cabe na roda</h2>
+      <h2>O que mais cabe no menu</h2>
 
       <article class="mod" data-scene="tools">
-        <figure class="panel"><img src="assets/ui/roda-ferramentas-video.png" width="500" height="540" alt="Roda de ferramentas para vídeo: Comprimir, Cortar, Dividir, Juntar, Recortar, Girar, Sem áudio, Velocidade, Redimensionar e ZIP." loading="lazy"></figure>
+        <figure class="panel"><img src="assets/ui/trilhas-ferramentas-video.png" alt="Menu de ferramentas para vídeo, em grupos: Editar (aberto, com Cortar, Dividir, Juntar, Velocidade e Sem áudio), Ajustar, Transcrever e Arquivo." loading="lazy"></figure>
         <h3>26 ferramentas no Ctrl</h3>
         <p>Comprimir, cortar um trecho, dividir em partes, juntar vários em um, recortar em 1:1, 16:9 ou 9:16, girar, mudar a velocidade, tirar o som, normalizar o volume, remover silêncios.</p>
         <p>Cada tipo de arquivo mostra só as ferramentas que fazem sentido para ele.</p>
@@ -133,14 +132,14 @@
       </article>
 
       <article class="mod" data-scene="doc">
-        <figure class="panel"><img src="assets/ui/roda-documento.png" width="500" height="540" alt="Roda de conversão para documento: PDF, DOCX, ODT, MD, TXT, EPUB e HTML." loading="lazy"></figure>
+        <figure class="panel"><img src="assets/ui/trilhas-documento.png" alt="Menu de conversão para documento: PDF, DOCX, ODT, MD, TXT, EPUB e HTML." loading="lazy"></figure>
         <h3>Documentos com o layout do original</h3>
         <p>O LibreOffice vem dentro do instalador. Word, ODT, RTF e Markdown viram PDF, DOCX, EPUB ou HTML com fontes, tabelas e margens no lugar.</p>
         <p>Planilhas e apresentações também: XLSX, ODS, CSV, PPTX e slides em imagem.</p>
       </article>
 
       <article class="mod" data-scene="actions">
-        <figure class="panel"><img src="assets/ui/roda-acoes.png" width="500" height="540" alt="Roda de ações: Compartilhar, Flutuar, Copiar, Mover, Copiar caminho e Terminal." loading="lazy"></figure>
+        <figure class="panel"><img src="assets/ui/trilhas-acoes.png" alt="Menu de ações: Compartilhar, Flutuar, Copiar, Mover, Copiar caminho e Terminal." loading="lazy"></figure>
         <h3>Ações no Alt, até para pastas</h3>
         <p>Compartilhar pelo Windows, deixar flutuando num cantinho para soltar depois, copiar, mover para outra pasta, copiar o caminho ou abrir o terminal ali.</p>
         <p>Funciona com pastas e com seleções misturadas.</p>
@@ -154,7 +153,7 @@
 
       <article class="mod" id="encriptar" data-scene="actions">
         <h3><span class="tag">v1.1</span>Encriptar com senha</h3>
-        <p>Proteja um arquivo ou pasta direto da roda, sem programa extra:</p>
+        <p>Proteja um arquivo ou pasta direto do menu, sem programa extra:</p>
         <ul>
           <li><b>.dga</b>: arquivo cifrado com AES-256-GCM, o mesmo padrão usado por bancos. Só o DGA Conversor abre.</li>
           <li><b>ZIP com senha</b> (AES-256): abre no 7-Zip e no WinRAR.</li>
@@ -171,39 +170,25 @@
       </article>
 
       <article class="mod" data-scene="convert">
-        <figure class="panel"><img src="assets/ui/configuracoes.png" width="440" height="600" alt="Configurações do app: tecla de cada roda, atalho do modo teclado e iniciar com o Windows." loading="lazy"></figure>
         <h3>Do seu jeito</h3>
-        <p>Troque a tecla de cada roda. Prefere o teclado? Selecione no Explorer, aperte Ctrl+Shift+Espaço e escolha com as setas.</p>
+        <p>Troque a tecla de cada modo. Prefere o teclado? Selecione no Explorer, aperte Ctrl+Shift+Espaço e escolha com as setas ou com os números.</p>
         <p>Inicia com o Windows e fica quieto na bandeja.</p>
       </article>
     </section>
 
-    <section id="temas" class="temas" data-scene="convert">
-      <h2><span class="tag">v1.2</span>5 temas, 5 formas de roda</h2>
-      <p>Os temas mudam a forma da roda, dos cartões e dos avisos, não só a cor. Escolha em Configurações.</p>
-      <div class="tabs" id="temaTabs" role="tablist" aria-label="Temas">
-        <button type="button" role="tab" aria-selected="false" data-t="classico" data-d="Clássico: gomos claros e arredondados, o visual de fábrica.">Clássico</button>
-        <button type="button" role="tab" aria-selected="false" data-t="cofre" data-d="Cofre: mostrador escuro com marcações de relógio e detalhes dourados.">Cofre</button>
-        <button type="button" role="tab" aria-selected="false" data-t="prisma" data-d="Prisma: vidro escuro com brilho em degradê.">Prisma</button>
-        <button type="button" role="tab" aria-selected="false" data-t="etiqueta" data-d="Etiqueta: preto e amarelo, bordas grossas e listras de aviso.">Etiqueta</button>
-        <button type="button" role="tab" aria-selected="true" data-t="circuito" data-d="Circuito: trilhas e terminais em âmbar, com texto de terminal.">Circuito</button>
-      </div>
-      <img id="temaImg" src="assets/ui/temas/circuito.webp" width="1263" height="950" alt="Roda do tema Circuito" loading="lazy">
-      <p id="temaTxt">Circuito: trilhas e terminais em âmbar, com texto de terminal.</p>
-    </section>
   </main>
 </div>
 
 <section id="formatos" class="formats">
   <h2 class="giant" aria-label="Formatos">formatos</h2>
-  <p class="intro">Tudo roda no seu computador; só a ativação usa internet. Toque numa família para ver o que entra e o que sai.</p>
+  <p class="intro">Tudo acontece no seu computador; só a ativação usa internet. Toque numa família para ver o que entra e o que sai.</p>
   <div class="bars" id="bars"></div>
 </section>
 
 <section id="perguntas" class="faq">
   <h2>Perguntas</h2>
   <div class="answers">
-    <p><b>Como protejo um arquivo com senha?</b> Pela roda, em Encriptar: .dga (AES-256-GCM, só o DGA Conversor abre), ZIP ou PDF com senha. Se esquecer a senha, não há como recuperar.</p>
+    <p><b>Como protejo um arquivo com senha?</b> Pelo menu, em Encriptar: .dga (AES-256-GCM, só o DGA Conversor abre), ZIP ou PDF com senha. Se esquecer a senha, não há como recuperar.</p>
     <p><b>O app atualiza sozinho?</b> Sim, a partir da versão 1.1.</p>
     <p><b>Quanto custa?</b> Compra única: R$ 59 de lançamento (depois R$ 79), no cartão pelo Mercado Pago.</p>
     <p><b>Como funcionam os 7 dias grátis?</b> Você cria sua conta com e-mail e senha, confirma o e-mail, cadastra o cartão no Mercado Pago e usa o app completo por 7 dias, sem pagar nada. Se gostar, não faça nada: no 8º dia cobramos R$ 59 uma única vez e a licença é sua para sempre. Se não quiser, cancele a assinatura no Mercado Pago (Seu perfil, Assinaturas) antes do 8º dia e nada é cobrado. Um teste por PC.</p>
@@ -217,9 +202,9 @@
     <p><b>Em que Windows funciona?</b> Windows 10 e 11 de 64 bits, com cerca de 1 GB livre depois de instalado.</p>
     <p><b>Por que o instalador tem cerca de 305 MB?</b> Porque o LibreOffice e o FFmpeg vêm dentro. É o que garante o layout fiel nos documentos e as conversões sem internet.</p>
     <p><b>O Windows disse que o app é desconhecido.</b> Por ser um app novo, o Windows pode mostrar “O Windows protegeu o computador”. Clique em “Mais informações” e depois em “Executar assim mesmo”. É normal em apps recém-lançados.</p>
-    <p><b>Não gosto do Shift.</b> Em Configurações, na bandeja, cada roda pode usar Shift, Ctrl ou Alt.</p>
+    <p><b>Não gosto do Shift.</b> Em Configurações, na bandeja, cada modo (Converter, Ferramentas, Ações) pode usar Shift, Ctrl ou Alt.</p>
     <p><b>Dá para juntar Word, PDF e fotos num PDF só?</b> Sim. Arraste tudo junto, aperte Ctrl e solte em “Juntar em PDF”. Cada arquivo vira páginas, na ordem em que foi selecionado.</p>
-    <p><b>Dá para usar sem arrastar?</b> Sim. Selecione os arquivos no Explorer e aperte Ctrl+Shift+Espaço. As setas escolhem, Enter aplica, Esc cancela.</p>
+    <p><b>Dá para usar sem arrastar?</b> Sim. Selecione os arquivos no Explorer e aperte Ctrl+Shift+Espaço. As setas ↑ e ↓ andam, → abre as opções, ← volta, Enter aplica, Esc cancela. Os números 1 a 9 e 0 escolhem direto.</p>
     <p><b>A primeira conversão de documento demorou.</b> Na primeira vez o LibreOffice prepara o próprio perfil, cerca de 30 segundos. Depois é rápido.</p>
     <p><b>Salva em HEIC?</b> Sim, se o Windows tiver as Extensões de Imagem HEIF e de Vídeo HEVC da Microsoft Store. Ler HEIC funciona sempre.</p>
     <p><b>Tem para Mac?</b> Não. O DGA Conversor é feito para o Windows.</p>
@@ -300,14 +285,13 @@
 </section>
 
 <footer class="foot">
-  <div class="foot-pic"><img src="assets/ui/roda-imagem.png" width="500" height="540" alt="" loading="lazy"></div>
+  <div class="foot-pic"><img src="assets/ui/trilhas-imagem.png" alt="" loading="lazy"></div>
   <div class="foot-menu">
     <p class="small-mark">dga conversor<br><small>por Pires Softwares</small></p>
     <ul>
       <li><a href="#como-funciona">Como funciona</a></li>
       <li><a href="#ao-lado">Arquivo novo</a></li>
       <li><a href="#recursos">Recursos</a></li>
-      <li><a href="#temas">Temas</a></li>
       <li><a href="#formatos">Formatos</a></li>
       <li><a href="#preco">Preço</a></li>
       <li><a href="#licenca">Perdi minha chave: entre para ver</a></li>
@@ -328,7 +312,8 @@
   <p><button class="btn" type="button" data-cookies="sim">Aceitar</button> <button class="btn alt" type="button" data-cookies="nao">Recusar</button></p>
 </div>
 
-<script src="assets/rodas.js"></script>
+<script src="assets/trilhas.js"></script>
+<script src="assets/catalogo.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

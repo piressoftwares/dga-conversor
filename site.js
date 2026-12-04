@@ -2,118 +2,128 @@
 const LIC_API = 'https://dga-licencas.pires-softwares.workers.dev';
 const VENDA_ABERTA = false;
 
-// Demonstração da roda do DGA Conversor: mesma geometria e mesmos itens do app (assets/rodas.js vem do formats.js).
+// Demonstração das trilhas de placa do DGA Conversor 1.8.0: mesma geometria (assets/trilhas.js) e mesmos itens
+// (assets/catalogo.js) do app. O desenho é feito num quadro fixo de VW x VH e escalado para caber no palco.
 document.documentElement.classList.add('js');
-const R = window.RODAS;
+const R = window.CATALOGO, T = window.Trilhas;
 const $ = id => document.getElementById(id);
-const svg = $('wheel'), stage = $('stage'), hint = $('hint'), desk = $('desk');
-const R_DISC = 158, R_HOLE = 58, R_OUT = 150, RING_IN = 166, RING_OUT = 216, SW = 10, DWELL = 380;
+const tr = $('tr'), stage = $('stage'), hint = $('hint'), desk = $('desk'), wrap = $('menuWrap');
+const VW = 780, VH = 460, O0 = { x: 36, y: VH / 2 }, DWELL = 380;
 const KEYMODE = { Shift: 'convert', Control: 'tools', Alt: 'actions' };
+const MODES = ['convert', 'tools', 'actions'];
+const NAMES = { convert: 'Converter', tools: 'Ferramentas', actions: 'Ações' };
+const COR = { convert: '#F2A516', tools: '#E0733A', actions: '#F5D27A' };
 const HINTS = {
-  idle: 'Arraste um arquivo até a roda e segure <kbd>Shift</kbd>.',
+  idle: 'Arraste um arquivo para cá e segure <kbd>Shift</kbd>.',
   drag: 'Agora aperte <kbd>Shift</kbd>, <kbd>Ctrl</kbd> ou <kbd>Alt</kbd>.',
-  open: 'Pare num gomo para ver as opções e solte.',
-  pick: 'Escolha um gomo. <kbd>Esc</kbd> cancela.',
+  open: 'Pare num formato para ver as opções e solte.',
+  pick: 'Escolha com o mouse ou as setas. <kbd>Esc</kbd> cancela.',
 };
 
-const S = { mode: 'convert', kind: 'image', items: [], focus: -1, ring: -1, opt: -1, open: true, drag: null, pick: null, busy: false, timer: 0, scene: 'demo' };
+// ti = grupo em foco, oi = opção em foco, ring = grupo com o sub-ramo aberto (mesmo estado do app)
+const S = { mode: 'convert', kind: 'image', items: [], ti: -1, oi: -1, ring: -1, O: O0, plano: null, sub: null, vis: null,
+  open: true, drag: null, pick: null, busy: false, timer: 0, scene: 'demo' };
 
 const extOf = n => n.split('.').pop().toLowerCase();
 const kindOf = n => Object.keys(R.kinds).find(k => R.kinds[k].includes(extOf(n))) || null;
-const wheelFor = (mode, kind) => (mode === 'actions' ? R.actions : mode === 'tools' ? R.tools[kind || 'none'] || R.tools.none : R.convert[kind]) || [];
-
-// ---------- desenho ----------
-const rad = d => d * Math.PI / 180;
-const pt = (r, a) => [+(r * Math.sin(a)).toFixed(2), +(-r * Math.cos(a)).toFixed(2)];
-// gomo recuado + contorno da mesma cor com junção redonda = cantos arredondados (mesmo truque do app)
-function wedge(a0, a1, r0, r1) {
-  const ri = r0 + SW / 2, ro = r1 - SW / 2, pad = 3 + SW / 2;
-  const A0 = rad(a0), A1 = rad(a1), i = pad / ri, o = pad / ro;
-  const big = A1 - A0 - 2 * o > Math.PI ? 1 : 0;
-  const [x1, y1] = pt(ri, A0 + i), [x2, y2] = pt(ro, A0 + o), [x3, y3] = pt(ro, A1 - o), [x4, y4] = pt(ri, A1 - i);
-  return `M${x1} ${y1}L${x2} ${y2}A${ro} ${ro} 0 ${big} 1 ${x3} ${y3}L${x4} ${y4}A${ri} ${ri} 0 ${big} 0 ${x1} ${y1}Z`;
-}
-const annulus = (r0, r1) => `M0 ${-r1 + SW / 2}A${r1 - SW / 2} ${r1 - SW / 2} 0 1 1 0 ${r1 - SW / 2}A${r1 - SW / 2} ${r1 - SW / 2} 0 1 1 0 ${-r1 + SW / 2}ZM0 ${-r0 - SW / 2}A${r0 + SW / 2} ${r0 + SW / 2} 0 1 0 0 ${r0 + SW / 2}A${r0 + SW / 2} ${r0 + SW / 2} 0 1 0 0 ${-r0 - SW / 2}Z`;
+const itemsFor = (mode, kind) => (mode === 'actions' ? R.actions : mode === 'tools' ? R.tools[kind || 'none'] || R.tools.none : R.convert[kind]) || [];
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function label(text, x, y, size, color) {
-  const up = text.toUpperCase();
-  const lines = up.length > 10 && up.includes(' ') ? [up.slice(0, up.lastIndexOf(' ', 11) > 0 ? up.lastIndexOf(' ', 11) : up.indexOf(' ')), ''] : [up];
-  if (lines.length > 1) lines[1] = up.slice(lines[0].length + 1);
-  const fs = lines.length > 1 || up.length > 8 ? size * 0.74 : size;
-  return lines.map((l, k) => `<text x="${x}" y="${y + (k - (lines.length - 1) / 2) * fs * 1.1}" font-size="${fs}" font-weight="700" fill="${color}" text-anchor="middle" dominant-baseline="central">${esc(l)}</text>`).join('');
+// medida do texto: mesma fonte do CSS (.tr-chip)
+const ctx2d = document.createElement('canvas').getContext('2d');
+const larg = (t, px) => { ctx2d.font = `500 ${px}px "IBM Plex Mono", Consolas, monospace`; return ctx2d.measureText(t).width; };
+
+// ---------- desenho ----------
+function fit() {
+  const k = Math.min(wrap.clientWidth / VW, wrap.clientHeight / VH, 1.15);
+  tr.style.setProperty('--k', k > 0 ? k : 1);
+}
+new ResizeObserver(fit).observe(wrap);
+
+function build() {
+  S.plano = T.planejar(S.items, S.O, VW, VH, larg);
+  S.vis = T.desenhar(tr, S.plano, S.items);
+  const r = S.plano.rot, rot = document.createElement('div');
+  rot.className = 'tr-rot';
+  Object.assign(rot.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+  rot.innerHTML = `<span class="rt"></span><span class="rk">${MODES.map(m => `<i class="${m === S.mode ? 'act' : ''}">${{ convert: '⇧', tools: 'Ctrl', actions: 'Alt' }[m]}</i>`).join('')}</span>`;
+  tr.appendChild(rot);
+  tr.style.setProperty('--tr-acc', COR[S.mode]);
 }
 
-function pill(text) {
-  const w = Math.max(64, text.length * 7.4 + 28);
-  return `<rect x="${-w / 2}" y="-17" width="${w}" height="34" rx="17" fill="#0B0906" stroke="#7A4B00"/><text x="0" y="1" font-size="13" font-weight="600" fill="#EFE6D2" text-anchor="middle" dominant-baseline="central">${esc(text)}</text>`;
-}
-
-function render() {
-  const items = S.items, n = items.length, span = 360 / Math.max(n, 1);
-  let segs = '';
-  items.forEach((it, i) => {
-    const on = i === S.focus && S.opt < 0;
-    const fill = on || (i === S.ring && S.opt >= 0) ? 'url(#go)' : 'url(#gl)';
-    const d = n === 1 ? annulus(R_HOLE, R_OUT) : wedge(i * span - span / 2, i * span + span / 2, R_HOLE, R_OUT);
-    const mid = rad(i * span), [lx, ly] = n === 1 ? [0, -104] : pt(104, mid);
-    segs += `<g class="seg" data-i="${i}"><path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="${SW}" stroke-linejoin="round" fill-rule="evenodd"/>${label(it.l, lx, ly, 15, on || (i === S.ring && S.opt >= 0) ? '#1a1100' : '#1d1d1f')}</g>`;
-  });
-  let ring = '';
-  if (S.ring >= 0 && items[S.ring]?.o.length > 1) {
-    const opts = items[S.ring].o, m = opts.length, os = Math.min(32, 360 / m), start = S.ring * span - (m * os) / 2;
-    opts.forEach((o, j) => {
-      const on = j === S.opt, a0 = start + j * os, [lx, ly] = pt(191, rad(a0 + os / 2));
-      ring += `<g class="seg" style="animation-delay:${j * 30}ms"><path d="${wedge(a0, a0 + os, RING_IN, RING_OUT)}" fill="${on ? 'url(#go)' : 'url(#gl)'}" stroke="${on ? 'url(#go)' : 'url(#gl)'}" stroke-width="${SW}" stroke-linejoin="round"/>${label(o, lx, ly, 13, on ? '#1a1100' : '#1d1d1f')}</g>`;
-    });
-  }
-  const it = items[S.focus], centre = it ? (S.opt >= 0 ? `${it.l} · ${it.o[S.opt]}` : it.l) : S.mode === 'actions' ? 'Ações' : R.labels[S.kind] || 'Arquivo';
-  svg.innerHTML = `<defs>
-      <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C160B"/><stop offset="1" stop-color="#0F0B05"/></linearGradient>
-      <linearGradient id="go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC53D"/><stop offset="1" stop-color="#FFB000"/></linearGradient>
-    </defs>
-    <g class="disc"><circle r="${R_DISC}" fill="#0B0906"/><circle r="156.5" fill="none" stroke="#7A4B00" stroke-width="3"/>
-    ${segs}<circle r="${R_HOLE - 4}" fill="#0B0906" stroke="#FFB000" stroke-width="2"/>${pill(centre.length > 22 ? centre.slice(0, 21) + '…' : centre)}<g class="ring">${ring}</g></g>`;
-  svg.classList.toggle('closed', !S.open);
+function paint() {
+  T.marcar(S.vis, S.ti, S.oi);
+  const it = S.items[S.ti], o = it && S.oi >= 0 ? it.options[S.oi] : null;
+  const t = it ? (o ? `${it.label} · ${o.label}` : it.label) : `${NAMES[S.mode]} · ${S.mode === 'actions' ? 'Ações' : R.labels[S.kind] || 'Arquivo'}`;
+  const rt = tr.querySelector('.rt');
+  if (rt) rt.textContent = t;
+  tr.classList.toggle('closed', !S.open);
   document.querySelectorAll('#keys button').forEach(b => b.classList.toggle('on', S.open && b.dataset.mode === S.mode));
 }
 
-function setWheel(mode, kind, focus = -1, ring = -1, opt = -1) {
-  Object.assign(S, { mode, kind, items: wheelFor(mode, kind), focus, ring, opt, open: true });
-  render();
+function closeRing() {
+  clearTimeout(S.timer);
+  S.ring = -1; S.oi = -1; S.sub = null;
+  T.fecharSub(S.vis);
 }
+
+function openRing(ti) {
+  clearTimeout(S.timer);
+  const sub = T.abrirSub(S.plano, S.items, ti, larg);
+  if (!sub) return;
+  S.ring = ti; S.sub = sub;
+  T.desenharSub(S.vis, sub, S.items[ti]);
+  paint();
+}
+
+function setFocus(ti, oi = -1, dwell = true) {
+  if (ti !== S.ti) {
+    closeRing();
+    S.ti = ti;
+    if (ti >= 0) T.pulsar(S.vis, ti);
+    // parado num grupo com várias opções: abre o sub-ramo
+    if (dwell && ti >= 0 && S.items[ti].options.length > 1) S.timer = setTimeout(() => openRing(ti), DWELL);
+  }
+  S.oi = oi;
+  paint();
+}
+
+// abre o menu (modo, tipo) e, se pedido, já com um grupo em foco e o sub-ramo aberto
+function setMenu(mode, kind, ti = -1, ring = -1, oi = -1, O = O0) {
+  clearTimeout(S.timer);
+  Object.assign(S, { mode, kind, items: itemsFor(mode, kind), ti: -1, oi: -1, ring: -1, sub: null, O, open: true });
+  build();
+  if (ring >= 0) { S.ti = ring; openRing(ring); }
+  if (ti >= 0 && ti !== S.ti) T.pulsar(S.vis, ti);
+  S.ti = ti; S.oi = oi;
+  paint();
+}
+function hideMenu() { clearTimeout(S.timer); S.open = false; paint(); }
 const setHint = (k, go = false) => { hint.innerHTML = HINTS[k]; hint.classList.toggle('go', go); };
 
-// ---------- acerto pelo ângulo, como no app ----------
-function hit(cx, cy) {
-  const m = svg.getScreenCTM();
-  if (!m) return null;
-  const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
-  const r = Math.hypot(p.x, p.y), ang = (Math.atan2(p.x, -p.y) * 180 / Math.PI + 360) % 360, n = S.items.length;
-  if (r < R_HOLE) return null;
-  if (r <= R_DISC) return { ti: n === 1 ? 0 : Math.floor(((ang + 180 / n) % 360) / (360 / n)), oi: -1 };
-  if (S.ring >= 0 && r <= RING_OUT + 14) {
-    const opts = S.items[S.ring].o, os = Math.min(32, 360 / opts.length), start = S.ring * 360 / n - (opts.length * os) / 2;
-    const rel = (ang - start + 720) % 360;
-    if (rel < opts.length * os) return { ti: S.ring, oi: Math.floor(rel / os) };
-  }
-  return null;
+// ---------- acerto por retângulos, como no app ----------
+function toLocal(cx, cy) {
+  const r = tr.getBoundingClientRect(), k = r.width / VW || 1;
+  return { x: (cx - r.left) / k, y: (cy - r.top) / k };
+}
+const hitAt = (cx, cy) => { const p = toLocal(cx, cy); return T.hit(S.plano, S.sub, p.x, p.y); };
+
+function onMove(cx, cy) {
+  const h = hitAt(cx, cy);
+  if (h.zone === 'gomo') setFocus(h.ti, S.ring === h.ti ? S.oi : -1);
+  else if (h.zone === 'opt') setFocus(h.ti, h.oi);
+  else if (h.zone !== 'gap') setFocus(-1);
 }
 
-function track(cx, cy) {
-  const h = hit(cx, cy);
-  const ti = h ? h.ti : S.ring >= 0 ? S.ring : -1, oi = h ? h.oi : -1;
-  if (h && h.oi < 0 && h.ti !== S.ring) {
-    clearTimeout(S.timer);
-    if (S.ring >= 0) S.ring = -1;
-    // parado num gomo com várias opções: abre o anel externo
-    if (S.items[h.ti]?.o.length > 1) S.timer = setTimeout(() => { S.ring = h.ti; render(); }, DWELL);
-  }
-  if (ti !== S.focus || oi !== S.opt) { S.focus = h ? ti : -1; S.opt = oi; render(); }
+// a origem segue o cursor, presa perto da borda para a trilha caber no quadro
+function originAt(cx, cy) {
+  const p = toLocal(cx, cy), cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  if (p.x < 0 || p.y < 0 || p.x > VW || p.y > VH) return O0;
+  return { x: p.x < VW / 2 ? cl(p.x, 36, 110) : cl(p.x, VW - 110, VW - 36), y: cl(p.y, 60, VH - 60) };
 }
 
 // ---------- conversão simulada ----------
-const SIZE = { jpg: 1.6, png: 3.1, webp: 0.6, heic: 0.5, avif: 0.4, tiff: 5, bmp: 6, ico: 0.1, pdf: 2.4, mp3: 0.19, m4a: 0.17, wav: 1, flac: 0.55, ogg: 0.15, opus: 0.09, aiff: 1, wma: 0.18, mp4: 0.8, mov: 1.3, mkv: 1, webm: 0.7, avi: 1.4, wmv: 1.1, gif: 0.24, docx: 1, odt: 0.8, md: 0.05, txt: 0.04, epub: 0.7, html: 0.6, zip: 0.92 };
+const SIZE = { jpg: 1.6, png: 3.1, webp: 0.6, heic: 0.5, avif: 0.4, tiff: 5, bmp: 6, ico: 0.1, pdf: 2.4, mp3: 0.19, m4a: 0.17, wav: 1, flac: 0.55, ogg: 0.15, opus: 0.09, aiff: 1, wma: 0.18, mp4: 0.8, mov: 1.3, mkv: 1, webm: 0.7, avi: 1.4, wmv: 1.1, gif: 0.24, docx: 1, odt: 0.8, md: 0.05, txt: 0.04, epub: 0.7, html: 0.6, zip: 0.92, dga: 1 };
 const fmt = kb => (kb >= 1024 ? `${(kb / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(kb))} KB`);
 const kbOf = s => { const [v, u] = s.split(' '); return parseFloat(v.replace(',', '.')) * (u === 'MB' ? 1024 : 1); };
 
@@ -148,32 +158,33 @@ function toast(title, line, pct, cls = '') {
 const ACTION_DONE = { Compartilhar: 'Painel Compartilhar do Windows aberto', Flutuar: 'Arquivo flutuando no canto da tela', Copiar: 'Pronto para colar com Ctrl+V', Mover: 'Escolha a pasta de destino', 'Copiar caminho': 'Caminho copiado', Terminal: 'Terminal aberto na pasta' };
 
 function run(file, ti, oi) {
-  const it = S.items[ti], opt = it.o[Math.max(0, oi)], src = file.dataset.name, base = src.replace(/\.[^.]+$/, '');
+  const it = S.items[ti], opt = it.options[Math.max(0, oi)], src = file.dataset.name, base = src.replace(/\.[^.]+$/, '');
   S.busy = true;
-  S.open = false;
-  render();
+  hideMenu();
   if (S.mode === 'actions') {
-    toast(it.l, ACTION_DONE[it.l] || 'Feito', 1);
+    toast(it.label, ACTION_DONE[it.label] || 'Feito', 1);
     return finish();
   }
+  // nas ferramentas agrupadas o grupo é a categoria; o nome da ferramenta está no começo da opção
+  const tool = S.mode === 'tools' ? (R.ferramentas[S.kind] || []).find(n => opt.label.startsWith(n)) || it.label : it.label;
   let ext, name;
   if (S.mode === 'convert') {
-    ext = it.l === 'GZIP' ? 'tar.gz' : it.l.toLowerCase();
+    ext = it.label === 'GZIP' ? 'tar.gz' : it.label.toLowerCase();
     name = freeName(base, ext);
   } else {
-    ext = it.l === 'ZIP' ? 'zip' : it.l === 'Juntar em PDF' ? 'pdf' : extOf(src);
-    name = freeName(it.l === 'ZIP' ? base : it.l === 'Juntar em PDF' ? `${base} - junto` : `${base} - ${it.l.toLowerCase()}`, ext);
+    ext = tool === 'ZIP' ? 'zip' : tool === 'Juntar em PDF' ? 'pdf' : tool === 'Encriptar' ? (/ZIP/.test(opt.label) ? 'zip' : /PDF/.test(opt.label) ? 'pdf' : 'dga') : extOf(src);
+    name = freeName(tool === 'ZIP' || tool === 'Encriptar' ? base : tool === 'Juntar em PDF' ? `${base} - junto` : `${base} - ${tool.toLowerCase()}`, ext);
   }
-  const title = S.mode === 'convert' ? `Convertendo para ${it.l}` : it.l;
+  const title = S.mode === 'convert' ? `Convertendo para ${it.label}` : tool;
   let p = 0;
   const t = setInterval(() => {
     p = Math.min(1, p + 0.09 + Math.random() * 0.08);
     toast(title, `${src} · ${Math.round(p * 100)}%`, p);
     if (p < 1) return;
     clearInterval(t);
-    const kb = kbOf(file.dataset.size) * (S.mode === 'convert' ? (SIZE[ext] || 1) / (SIZE[extOf(src)] || 1) : it.l === 'Comprimir' ? 0.45 : 0.9);
+    const kb = kbOf(file.dataset.size) * (S.mode === 'convert' ? (SIZE[ext] || 1) / (SIZE[extOf(src)] || 1) : tool === 'Comprimir' ? 0.45 : 0.9);
     addFile(name, fmt(kb));
-    toast('✓ Salvo', `${name} · ${opt}`, 1); // taste-skill-ignore: mesmo texto do app
+    toast('✓ Salvo', `${name} · ${opt.label}`, 1); // taste-skill-ignore: mesmo texto do app
     finish();
   }, 110);
 }
@@ -182,7 +193,7 @@ function finish() {
   setTimeout(() => {
     $('toast').classList.remove('show');
     S.busy = false;
-    setWheel(S.mode, S.kind);
+    setMenu(S.mode, S.kind);
     setHint('idle');
   }, 1700);
 }
@@ -193,7 +204,8 @@ let ghost = null, autoOpen = 0, longPress = 0;
 function openFromDrag(mode) {
   clearTimeout(autoOpen);
   clearTimeout(longPress);
-  setWheel(mode, S.drag.kind);
+  const d = S.drag;
+  setMenu(mode, d.kind, -1, -1, -1, d.cx == null ? O0 : originAt(d.cx, d.cy));
   setHint('open', true);
 }
 
@@ -202,7 +214,7 @@ desk.addEventListener('pointerdown', e => {
   if (!f || S.busy || e.button > 0) return;
   S.drag = { f, x: e.clientX, y: e.clientY, moved: false, kind: kindOf(f.dataset.name), touch: e.pointerType !== 'mouse' };
   f.setPointerCapture(e.pointerId);
-  // no toque não há tecla: segurar um instante antes de arrastar abre a roda (como no Tangerine)
+  // no toque não há tecla: segurar um instante antes de arrastar abre o menu
   if (S.drag.touch) longPress = setTimeout(() => S.drag && openFromDrag(S.mode), 350);
 });
 
@@ -219,19 +231,18 @@ desk.addEventListener('pointermove', e => {
     ghost.innerHTML = `<span>${esc(d.f.dataset.name)}</span>`;
     document.body.appendChild(ghost);
     if (!d.touch) {
-      S.open = false;
-      S.items = wheelFor(S.mode, d.kind);
       S.kind = d.kind;
-      render();
+      hideMenu();
       setHint('drag', true);
-      // quem não usar o teclado vê a roda abrir sozinha depois de um tempo
+      // quem não usar o teclado vê o menu abrir sozinho depois de um tempo
       autoOpen = setTimeout(() => S.drag && !S.open && openFromDrag(S.mode), 1400);
     }
   }
   if (!d.moved) return;
+  d.cx = e.clientX; d.cy = e.clientY;
   ghost.style.left = `${e.clientX}px`;
   ghost.style.top = `${e.clientY}px`;
-  if (S.open) track(e.clientX, e.clientY);
+  if (S.open) onMove(e.clientX, e.clientY);
 });
 
 function endDrag(e, cancelled) {
@@ -248,9 +259,9 @@ function endDrag(e, cancelled) {
     if (S.open && d.touch && !cancelled) return startPick(d.f); // segurou sem arrastar: escolhe tocando
     return cancelled ? null : startPick(d.f);
   }
-  const h = !cancelled && S.open ? hit(e.clientX, e.clientY) : null;
-  if (h) run(d.f, h.ti, h.oi);
-  else { setWheel(S.mode, S.kind); setHint('idle'); }
+  const h = !cancelled && S.open ? hitAt(e.clientX, e.clientY) : { zone: 'out' };
+  if (h.zone === 'gomo' || h.zone === 'opt') run(d.f, h.ti, h.zone === 'opt' ? h.oi : S.ring === h.ti ? S.oi : 0);
+  else { setMenu(S.mode, S.kind); setHint('idle'); }
 }
 desk.addEventListener('pointerup', e => endDrag(e, false));
 desk.addEventListener('pointercancel', e => endDrag(e, true));
@@ -258,44 +269,61 @@ desk.addEventListener('pointercancel', e => endDrag(e, true));
 // ---------- escolher por clique ou teclado ----------
 function startPick(f) {
   S.pick = f;
-  setWheel(S.mode, kindOf(f.dataset.name), 0);
+  setMenu(S.mode, kindOf(f.dataset.name));
+  setFocus(T.ordem(S.plano)[0] ?? -1, -1, false);
   setHint('pick', true);
 }
+function endPick() { S.pick = null; setMenu(S.mode, S.kind); setHint('idle'); }
 
-svg.addEventListener('pointermove', e => { if (S.pick && !S.busy) track(e.clientX, e.clientY); });
-svg.addEventListener('click', e => {
+function abrirGrupo(ti) {
+  if (S.items[ti].options.length < 2) { const f = S.pick; S.pick = null; return run(f, ti, 0); }
+  setFocus(ti, -1, false);
+  openRing(ti);
+  setFocus(ti, 0, false);
+}
+
+wrap.addEventListener('pointermove', e => { if (S.pick && !S.busy && e.pointerType === 'mouse') onMove(e.clientX, e.clientY); });
+wrap.addEventListener('click', e => {
   if (!S.pick || S.busy) return;
-  const h = hit(e.clientX, e.clientY);
-  if (!h) return;
-  if (h.oi < 0 && S.items[h.ti].o.length > 1 && S.ring !== h.ti) { S.ring = h.ti; S.focus = h.ti; render(); return; }
+  const h = hitAt(e.clientX, e.clientY);
+  if (h.zone === 'gomo' && S.ring !== h.ti) return abrirGrupo(h.ti);
+  if (h.zone !== 'gomo' && h.zone !== 'opt') return;
   const f = S.pick;
   S.pick = null;
-  run(f, h.ti, h.oi);
+  run(f, h.ti, h.zone === 'opt' ? h.oi : Math.max(0, S.oi));
 });
 document.addEventListener('click', e => {
-  if (S.pick && !e.target.closest('#wheel, .file')) { S.pick = null; setWheel(S.mode, S.kind); setHint('idle'); }
+  if (S.pick && !e.target.closest('#menuWrap, .file, #keys')) endPick();
 });
 
+// teclado igual ao do app: ↑/↓ andam na ordem visual, → abre o sub, ← fecha, 1–9 e 0 escolhem, Tab troca o modo, Esc cancela
 document.addEventListener('keydown', e => {
   if (KEYMODE[e.key] && (S.drag?.moved || S.pick)) {
     if (e.key === 'Alt') e.preventDefault(); // Alt sozinho abriria o menu do navegador
     if (S.drag) openFromDrag(KEYMODE[e.key]);
-    else { setWheel(KEYMODE[e.key], S.kind, 0); }
+    else { setMenu(KEYMODE[e.key], S.kind); setFocus(T.ordem(S.plano)[0] ?? -1, -1, false); }
     return;
   }
   if (!S.pick || S.busy) return;
-  const n = S.items.length;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+  const n = S.items.length, inRing = S.ring >= 0, k = e.key;
+  if (k === 'Escape') { if (inRing) { closeRing(); paint(); } else endPick(); }
+  else if (k === 'Tab') { e.preventDefault(); setMenu(MODES[(MODES.indexOf(S.mode) + 1) % 3], S.kind); setFocus(T.ordem(S.plano)[0] ?? -1, -1, false); }
+  else if (k === 'Enter') { e.preventDefault(); if (S.ti >= 0) { const f = S.pick; S.pick = null; run(f, S.ti, Math.max(0, S.oi)); } }
+  else if (/^[0-9]$/.test(k)) {
+    const i = (+k + 9) % 10; // 1→0 … 9→8, 0→9
+    if (inRing) { if (i < S.items[S.ring].options.length) { const f = S.pick; S.pick = null; run(f, S.ring, i); } }
+    else if (i < n) abrirGrupo(i);
+  } else if (k === 'ArrowUp' || k === 'ArrowDown') {
     e.preventDefault();
-    S.focus = (S.focus + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; S.ring = -1; S.opt = -1; render();
-  } else if (e.key === 'ArrowUp' && S.items[S.focus]?.o.length > 1) {
-    e.preventDefault(); S.ring = S.focus; S.opt = 0; render();
-  } else if (e.key === 'ArrowDown' && S.ring >= 0) {
-    e.preventDefault(); S.ring = -1; S.opt = -1; render();
-  } else if (e.key === 'Enter') {
-    e.preventDefault(); const f = S.pick; S.pick = null; run(f, S.focus, S.opt);
-  } else if (e.key === 'Escape') {
-    S.pick = null; setWheel(S.mode, S.kind); setHint('idle');
+    const d = k === 'ArrowDown' ? 1 : -1;
+    if (inRing) { const m = S.items[S.ring].options.length; setFocus(S.ring, S.oi < 0 ? (d > 0 ? 0 : m - 1) : (S.oi + d + m) % m, false); }
+    else if (n) { const o = T.ordem(S.plano), j = o.indexOf(S.ti); setFocus(o[j < 0 ? (d > 0 ? 0 : n - 1) : (j + d + n) % n], -1, false); }
+  } else if (k === 'ArrowRight') {
+    e.preventDefault();
+    if (!inRing && S.ti >= 0 && S.items[S.ti].options.length > 1) abrirGrupo(S.ti);
+  } else if (k === 'ArrowLeft') {
+    e.preventDefault();
+    if (inRing) { closeRing(); paint(); }
   }
 });
 
@@ -306,21 +334,24 @@ desk.addEventListener('keydown', e => {
 
 $('keys').addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (b && !S.busy) setWheel(b.dataset.mode, b.dataset.mode === 'actions' ? S.kind : S.kind || 'image', S.pick ? 0 : -1);
+  if (!b || S.busy) return;
+  setMenu(b.dataset.mode, S.kind || 'image');
+  if (S.pick) setFocus(T.ordem(S.plano)[0] ?? -1, -1, false);
 });
 
 // ---------- cenas: cada seção da coluna "aperta" uma tecla ----------
+const idx = (mode, kind, label) => itemsFor(mode, kind).findIndex(i => i.label === label);
 const SCENES = {
-  demo: () => setWheel('convert', 'image'),
-  step1: () => { setWheel('convert', 'image'); desk.firstElementChild.classList.add('lifted'); setHint('drag', true); },
-  step2: () => setWheel('convert', 'image', 0),
-  step3: () => { setWheel('convert', 'image', 0, 0, 1); },
-  folder: () => { S.open = false; render(); showFolder(); },
-  tools: () => setWheel('tools', 'video', 1),
-  pdf: () => setWheel('tools', 'pdf', R.tools.pdf.findIndex(i => i.l === 'Extrair páginas')),
-  doc: () => setWheel('convert', 'doc', 0),
-  actions: () => setWheel('actions', S.kind, 1),
-  convert: () => setWheel('convert', 'audio', 0, 0, 1),
+  demo: () => setMenu('convert', 'image'),
+  step1: () => { setMenu('convert', 'image'); hideMenu(); desk.firstElementChild.classList.add('lifted'); setHint('drag', true); },
+  step2: () => setMenu('convert', 'image', 0),
+  step3: () => setMenu('convert', 'image', 0, 0, 1),
+  folder: () => { hideMenu(); showFolder(); },
+  tools: () => setMenu('tools', 'video', 0, 0, 0),
+  pdf: () => setMenu('tools', 'pdf', idx('tools', 'pdf', 'Extrair páginas')),
+  doc: () => setMenu('convert', 'doc', 0),
+  actions: () => setMenu('actions', S.kind, 1),
+  convert: () => setMenu('convert', 'audio', 0, 0, 1),
 };
 
 function scene(name) {
@@ -330,7 +361,6 @@ function scene(name) {
   setHint('idle');
   $('folderView').hidden = true;
   $('toast').classList.remove('show');
-  stage.querySelector('.field').classList.toggle('busy', false);
   SCENES[name]?.();
 }
 
@@ -356,18 +386,18 @@ $('outputs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   document.querySelectorAll('#outputs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  if (wide.matches) { S.scene = 'folder'; S.open = false; render(); showFolder(); }
+  if (wide.matches) { S.scene = 'folder'; hideMenu(); showFolder(); }
 });
 
 // ---------- formatos ----------
 const bars = $('bars');
 Object.keys(R.kinds).forEach((k, i) => {
-  const conv = R.convert[k] || [], tools = (R.tools[k] || []).map(t => t.l);
+  const conv = R.convert[k] || [], tools = R.ferramentas[k] || [];
   const d = document.createElement('details');
   if (i === 0) d.open = true;
   d.innerHTML = `<summary>${esc(R.labels[k])}<small>${R.kinds[k].length} de entrada, ${conv.length} de saída</small></summary>
     <div class="in"><p><b>Entra:</b> ${R.kinds[k].map(x => x.toUpperCase()).join(', ')}</p>
-    <ul>${conv.map(c => `<li>${esc(c.l)}<span>${esc(c.o.join(' · '))}</span></li>`).join('')}</ul>
+    <ul>${conv.map(c => `<li>${esc(c.label)}<span>${esc(c.options.map(o => o.label).join(' · '))}</span></li>`).join('')}</ul>
     <p style="margin-top:14px"><b>Ferramentas:</b> ${esc(tools.join(', '))}</p></div>`;
   bars.appendChild(d);
 });
@@ -383,16 +413,10 @@ document.querySelectorAll('.steps, .beside, .features, .formats, .faq, .cta, .fo
 });
 
 desk.querySelectorAll('.file').forEach(f => { f.dataset.ext = extOf(f.dataset.name).toUpperCase(); });
-setWheel('convert', 'image');
-
-// ---------- temas ----------
-document.querySelectorAll('#temaTabs button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('#temaTabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  const img = document.getElementById('temaImg');
-  img.src = `assets/ui/temas/${b.dataset.t}.webp`;
-  img.alt = `Roda do tema ${b.textContent}`;
-  document.getElementById('temaTxt').textContent = b.dataset.d;
-}));
+fit();
+setMenu('convert', 'image');
+// a fonte do chip muda a largura medida: redesenha quando carregar
+document.fonts?.ready.then(() => { if (!S.busy && !S.drag && !S.pick) SCENES[S.scene]?.(); });
 
 // ---------- conta (Firebase Auth) e licença ----------
 // PREENCHER (dono): Firebase > Configurações do projeto > Seus apps > App da Web > Configuração do SDK.
