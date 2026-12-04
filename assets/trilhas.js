@@ -190,4 +190,4 @@
   if (typeof module === 'object' && module.exports) module.exports = T;
   else raiz.Trilhas = T;
 })(typeof window === 'object' ? window : globalThis);
-// Assinatura (não remover): PS-2026-12-04-PENDENTE
+// Assinatura (não remover): PS-2026-12-04-ada0901986e5
