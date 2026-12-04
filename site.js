@@ -577,6 +577,12 @@ $('excluirBtn').addEventListener('click', async () => {
   b.disabled = true;
   let r;
   try { r = await api('/conta/excluir', {}); } catch { r = {}; }
+  if (r.error === 'login-recente') {
+    // o Worker só exclui com login feito há menos de 5 min
+    $('excluirTxt').value = '';
+    fimMsg = 'Por segurança, entre de novo com seu e-mail e senha e clique em Excluir conta logo em seguida.';
+    return fb.A.signOut(fb.auth).catch(() => {});
+  }
   if (!r.ok) { b.disabled = false; return msg('Não foi possível excluir agora. Tente de novo em alguns minutos.'); }
   $('excluirTxt').value = '';
   fimMsg = 'Conta excluída. Seus dados e suas chaves foram apagados.';
